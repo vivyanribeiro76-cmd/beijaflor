@@ -37,6 +37,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false)
   const [registros, setRegistros] = useState<Registro[]>([])
   const [totalCount, setTotalCount] = useState(0)
+  const [totalAgendamentos, setTotalAgendamentos] = useState(0)
   
   // Debounce dos filtros para evitar queries excessivas
   const debouncedFilters = useDebounce(filters, 500)
@@ -50,7 +51,7 @@ export default function Dashboard() {
       try {
         // Query com limite e contagem
         let query = supabase
-          .from('contabilizacao_duplicado')
+          .from('beijaflor_contabilizacao')
           .select('*', { count: 'exact' })
           .order('timestamp', { ascending: true })
           .limit(ITEMS_PER_PAGE)
@@ -67,6 +68,17 @@ export default function Dashboard() {
         } else if (error) {
           logger.error('Error loading dashboard data', { error: error.message })
         }
+        
+        // Buscar agendamentos
+        let appointmentsQuery = supabase
+          .from('beijaflor_appointments')
+          .select('*', { count: 'exact', head: true })
+        
+        if (debouncedFilters.start) appointmentsQuery = appointmentsQuery.gte('created_at', debouncedFilters.start)
+        if (debouncedFilters.end) appointmentsQuery = appointmentsQuery.lte('created_at', debouncedFilters.end + 'T23:59:59')
+        
+        const { count: appointmentsCount } = await appointmentsQuery
+        setTotalAgendamentos(appointmentsCount || 0)
       } catch (err) {
         logger.error('Unexpected error loading dashboard', { error: err instanceof Error ? err.message : 'Unknown error' })
       } finally {
@@ -171,7 +183,7 @@ export default function Dashboard() {
         <button className="btn-primary" onClick={()=>setFilters({...filters})} disabled={loading}>{loading ? 'Carregando...' : 'Aplicar'}</button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="card p-4">
           <div className="text-sm text-gray-400">Conversas (período)</div>
           <div className="text-3xl font-semibold text-white">{totalConversas}</div>
@@ -179,6 +191,10 @@ export default function Dashboard() {
         <div className="card p-4">
           <div className="text-sm text-gray-400">Mensagens (período)</div>
           <div className="text-3xl font-semibold text-white">{totalMensagens}</div>
+        </div>
+        <div className="card p-4">
+          <div className="text-sm text-gray-400">Agendamentos</div>
+          <div className="text-3xl font-semibold text-white">{totalAgendamentos}</div>
         </div>
         <div className="card p-4">
           <div className="text-sm text-gray-400">Telefones únicos</div>

@@ -38,7 +38,7 @@ export default function ForgotPassword() {
       try {
         // Verificar se email existe
         const { data: user, error: fetchError } = await supabase
-          .from('users_duplicado')
+          .from('beijaflor_users')
           .select('id, email')
           .eq('email', ADMIN_EMAIL)
           .maybeSingle()
@@ -169,12 +169,12 @@ export default function ForgotPassword() {
       const codeData = JSON.parse(stored)
 
       // Gerar hash da nova senha
-      const passwordHash = await bcrypt.hash(newPassword, 10)
+      const newPasswordHash = await bcrypt.hash(newPassword, 10)
 
       // Atualizar senha
       const { error: updateError } = await supabase
-        .from('users_duplicado')
-        .update({ password_hash: passwordHash })
+        .from('beijaflor_users')
+        .update({ password_hash: newPasswordHash, updated_at: new Date().toISOString() })
         .eq('email', codeData.email)
 
       if (updateError) {
